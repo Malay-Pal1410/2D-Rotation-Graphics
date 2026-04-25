@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>21CSE255T — Computer Graphics & Animation</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --bg: #05070f;
+      --bg2: #0a0d1a;
+      --bg3: #0f1225;
+      --surface: #111628;
+      --surface2: #161c33;
+      --border: rgba(99,120,255,0.12);
+      --border2: rgba(99,120,255,0.25);
+      --accent: #6378ff;
+      --accent2: #00e5c3;
+      --accent3: #ff6b6b;
+      --accent4: #ffd166;
+      --text: #e8eaf6;
+      --text2: #8892b0;
+      --text3: #4a5280;
+      --glow: rgba(99,120,255,0.3);
+      --glow2: rgba(0,229,195,0.2);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ANIMATED BG */
+    .bg-canvas {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+
+    .content { position: relative; z-index: 1; }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 4rem 2rem 3rem;
+      position: relative;
+    }
+
+    .hero-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem; letter-spacing: 0.25em;
+      color: var(--accent2); text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      opacity: 0; animation: fadeUp 0.8s 0.3s forwards;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 6vw, 4.5rem);
+      font-weight: 700; line-height: 1.1;
+      background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--accent2) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1rem;
+      opacity: 0; animation: fadeUp 0.8s 0.5s forwards;
+    }
+
+    .hero-sub {
+      font-size: 1rem; color: var(--text2); max-width: 500px;
+      line-height: 1.6; margin: 0 auto 2rem;
+      opacity: 0; animation: fadeUp 0.8s 0.7s forwards;
+    }
+
+    .student-cards {
+      display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+      margin-bottom: 2.5rem;
+      opacity: 0; animation: fadeUp 0.8s 0.9s forwards;
+    }
+    .student-card {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 20px; border-radius: 16px;
+      border: 1px solid var(--border2);
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      transition: all 0.3s;
+    }
+    .student-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 28px var(--glow);
+      transform: translateY(-3px);
+    }
+    .student-avatar {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.85rem; color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 0 14px var(--glow);
+    }
+    .student-info { text-align: left; }
+    .student-name { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+    .student-reg {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem; color: var(--accent2); margin-top: 2px; letter-spacing: 0.05em;
+    }
+
+    .scroll-hint {
+      position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      color: var(--text3); font-size: 0.72rem; letter-spacing: 0.1em;
+      animation: bounce 2s infinite;
+      opacity: 0; animation: fadeIn 1s 1.5s forwards, bounce 2s 2.5s infinite;
+    }
+    .scroll-hint::after {
+      content: ''; display: block;
+      width: 1px; height: 40px; background: linear-gradient(to bottom, var(--accent), transparent);
+    }
+
+    /* NAV */
+    .nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(5,7,15,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 56px;
+    }
+    .nav-logo { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--accent); }
+    .nav-links { display: flex; gap: 2rem; }
+    .nav-links a {
+      font-size: 0.82rem; color: var(--text2); text-decoration: none;
+      transition: color 0.2s; letter-spacing: 0.02em;
+      position: relative; padding-bottom: 4px;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: 0; left: 0;
+      width: 0; height: 1px; background: var(--accent);
+      transition: width 0.3s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a:hover::after { width: 100%; }
+
+    /* SECTION */
+    .section { padding: 5rem 2rem; max-width: 1100px; margin: 0 auto; }
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem; letter-spacing: 0.2em; color: var(--accent2);
+      text-transform: uppercase; margin-bottom: 0.5rem;
+    }
+    .section-title {
+      font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 700;
+      margin-bottom: 3rem; line-height: 1.2;
+    }
+    .section-title span { color: var(--accent); }
+
+    /* DEMO MAIN */
+    .demo-layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 2rem; align-items: start;
+    }
+    @media(max-width:800px){ .demo-layout { grid-template-columns: 1fr; } }
+
+    .canvas-wrap {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .canvas-wrap::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 30% 30%, rgba(99,120,255,0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .canvas-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar-dots { display: flex; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #ffbd2e; }
+    .dot-g { background: #28c840; }
+    .toolbar-label { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--text3); }
+
+    canvas#rotCanvas {
+      width: 100%; aspect-ratio: 1;
+      display: block; background: #060912;
+    }
+
+    .legend {
+      display: flex; gap: 16px; padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .leg-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text2); }
+    .leg-line { width: 20px; height: 2px; border-radius: 2px; }
+
+    /* CONTROLS PANEL */
+    .ctrl-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.5rem;
+      display: flex; flex-direction: column; gap: 1.4rem;
+    }
+
+    .ctrl-block {}
+    .ctrl-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--text3);
+      margin-bottom: 8px;
+    }
+
+    .big-angle {
+      font-size: 3rem; font-weight: 700; line-height: 1;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .slider-wrap { position: relative; margin-top: 8px; }
+    input[type=range] {
+      width: 100%; height: 4px;
+      -webkit-appearance: none; appearance: none;
+      background: var(--surface2);
+      border-radius: 2px; outline: none; cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--glow);
+      border: 2px solid #fff;
+      cursor: pointer; transition: transform 0.15s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      font-size: 0.75rem; padding: 6px 14px; border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg3); color: var(--text2);
+      cursor: pointer; transition: all 0.2s; font-weight: 500;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip.active {
+      background: var(--accent); color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 0 12px var(--glow);
+    }
+
+    /* MATRIX */
+    .matrix-display {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      line-height: 2;
+    }
+    .matrix-row { display: flex; align-items: center; gap: 8px; color: var(--text3); }
+    .matrix-row .bracket { color: var(--text3); font-size: 1.4rem; line-height: 1; }
+    .matrix-val { color: var(--accent2); font-weight: 600; min-width: 48px; text-align: center; transition: color 0.3s; }
+    .matrix-val.neg { color: var(--accent3); }
+
+    /* FORMULA */
+    .formula-wrap {
+      background: linear-gradient(135deg, rgba(99,120,255,0.08), rgba(0,229,195,0.05));
+      border: 1px solid rgba(99,120,255,0.2);
+      border-radius: 12px; padding: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem; line-height: 2.1; color: var(--text2);
+    }
+    .formula-wrap .var-x { color: var(--accent); }
+    .formula-wrap .var-y { color: var(--accent2); }
+
+    /* STATS ROW */
+    .stats-row {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stat-card {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .stat-lbl { font-size: 0.65rem; color: var(--text3); margin-bottom: 2px; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.08em; }
+    .stat-val { font-size: 0.88rem; font-weight: 600; color: var(--text); font-family: 'JetBrains Mono', monospace; }
+    .stat-val.c-blue { color: #60a5fa; }
+    .stat-val.c-red { color: #f87171; }
+
+    /* BTN ROW */
+    .action-btns { display: flex; gap: 8px; }
+    .btn-primary {
+      flex: 1; padding: 10px; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      border: none; cursor: pointer; font-weight: 600;
+      font-size: 0.85rem; font-family: 'Space Grotesk', sans-serif;
+      transition: all 0.2s;
+      box-shadow: 0 4px 20px var(--glow);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 30px var(--glow); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-secondary {
+      padding: 10px 16px; border-radius: 10px;
+      background: var(--surface2); color: var(--text2);
+      border: 1px solid var(--border); cursor: pointer;
+      font-size: 0.85rem; font-family: 'Space Grotesk', sans-serif;
+      transition: all 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* SPEED */
+    .speed-row { display: flex; align-items: center; gap: 8px; }
+    .speed-row label { font-size: 0.72rem; color: var(--text3); white-space: nowrap; }
+    .speed-row input { flex: 1; }
+
+    /* UNITS SECTION */
+    .units-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .unit-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: all 0.3s;
+      position: relative;
+    }
+    .unit-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      transition: opacity 0.3s;
+    }
+    .unit-card:hover { border-color: var(--border2); transform: translateY(-4px); box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+
+    .u1::before { background: linear-gradient(90deg, #6378ff, #a78bfa); }
+    .u2::before { background: linear-gradient(90deg, #00e5c3, #06b6d4); }
+    .u3::before { background: linear-gradient(90deg, #ff6b6b, #f97316); }
+    .u4::before { background: linear-gradient(90deg, #ffd166, #f59e0b); }
+    .u5::before { background: linear-gradient(90deg, #c084fc, #ec4899); }
+
+    .unit-header {
+      padding: 1rem 1.2rem;
+      display: flex; align-items: center; gap: 12px;
+      cursor: pointer; user-select: none;
+    }
+    .unit-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; flex-shrink: 0;
+    }
+    .u1 .unit-icon { background: rgba(99,120,255,0.15); }
+    .u2 .unit-icon { background: rgba(0,229,195,0.12); }
+    .u3 .unit-icon { background: rgba(255,107,107,0.12); }
+    .u4 .unit-icon { background: rgba(255,209,102,0.12); }
+    .u5 .unit-icon { background: rgba(192,132,252,0.12); }
+
+    .unit-text { flex: 1; }
+    .unit-num-label { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--text3); letter-spacing: 0.1em; }
+    .unit-name { font-size: 0.92rem; font-weight: 600; color: var(--text); margin-top: 2px; }
+    .unit-hrs { font-size: 0.72rem; color: var(--text3); margin-top: 1px; }
+    .unit-arrow { color: var(--text3); transition: transform 0.3s; font-size: 0.85rem; }
+    .unit-arrow.open { transform: rotate(180deg); }
+
+    .unit-body {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.4s cubic-bezier(0.4,0,0.2,1);
+      border-top: 1px solid transparent;
+    }
+    .unit-body.open {
+      max-height: 600px;
+      border-top-color: var(--border);
+    }
+    .topic-list { list-style: none; padding: 0.8rem 1.2rem 1rem; display: flex; flex-direction: column; gap: 4px; }
+    .topic-list li {
+      font-size: 0.79rem; color: var(--text2);
+      padding: 5px 0 5px 18px; position: relative;
+      line-height: 1.4;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+    .topic-list li:last-child { border-bottom: none; }
+    .topic-list li::before {
+      content: ''; position: absolute; left: 0; top: 50%;
+      transform: translateY(-50%);
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent); opacity: 0.5;
+    }
+    .u2 .topic-list li::before { background: var(--accent2); }
+    .u3 .topic-list li::before { background: var(--accent3); }
+    .u4 .topic-list li::before { background: var(--accent4); }
+    .u5 .topic-list li::before { background: #c084fc; }
+
+    /* FOOTER */
+    .footer {
+      text-align: center; padding: 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--text3); font-size: 0.75rem;
+      font-family: 'JetBrains Mono', monospace; line-height: 1.8;
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; } to { opacity: 1; }
+    }
+    @keyframes bounce {
+      0%,100% { transform: translateX(-50%) translateY(0); }
+      50%      { transform: translateX(-50%) translateY(8px); }
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; } 50% { opacity: 0.5; }
+    }
+    @keyframes rotate {
+      from { transform: rotate(0deg); } to { transform: rotate(360deg); }
+    }
+
+    .fade-in-up { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .fade-in-up.visible { opacity: 1; transform: none; }
+
+    /* GLOWING ORBS */
+    .orb {
+      position: fixed; border-radius: 50%; filter: blur(80px);
+      pointer-events: none; z-index: 0; opacity: 0.25;
+    }
+    .orb1 { width: 400px; height: 400px; background: var(--accent); top: -100px; right: -100px; animation: float1 12s ease-in-out infinite; }
+    .orb2 { width: 300px; height: 300px; background: var(--accent2); bottom: 20%; left: -80px; animation: float2 15s ease-in-out infinite; }
+    @keyframes float1 {
+      0%,100% { transform: translate(0,0); }
+      50%      { transform: translate(-40px, 60px); }
+    }
+    @keyframes float2 {
+      0%,100% { transform: translate(0,0); }
+      50%      { transform: translate(60px,-40px); }
+    }
+
+    /* PROGRESS RING */
+    .progress-ring-wrap {
+      display: flex; align-items: center; justify-content: center;
+      margin: 4px 0;
+    }
+    .progress-ring { transform: rotate(-90deg); }
+    .ring-track { fill: none; stroke: var(--surface2); stroke-width: 4; }
+    .ring-fill { fill: none; stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.05s linear; }
+
+    /* DIVIDER */
+    .divider {
+      height: 1px; background: linear-gradient(90deg, transparent, var(--border2), transparent);
+      margin: 0;
+    }
+
+    /* RESOURCES */
+    .res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .res-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1rem 1.1rem;
+      transition: all 0.3s;
+    }
+    .res-card:hover { border-color: var(--border2); transform: translateY(-3px); }
+    .res-num { width: 28px; height: 28px; border-radius: 8px; background: rgba(99,120,255,0.15); color: var(--accent); font-size: 0.8rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+    .res-title { font-size: 0.82rem; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+    .res-sub { font-size: 0.75rem; color: var(--text3); line-height: 1.4; }
+  </style>
+</head>
+<body>
+
+<!-- ORBS -->
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- BG CANVAS -->
+<canvas class="bg-canvas" id="bgCanvas"></canvas>
+
+<div class="content">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-eyebrow">// 21CSE255T &nbsp;·&nbsp; LLT Component &nbsp;·&nbsp; FT-V</div>
+    <h1>Computer Graphics<br>&amp; Animation</h1>
+    <p class="hero-sub">An interactive exploration of 2D transformations, rotation algorithms, and computer graphics fundamentals.</p>
+    <div class="student-cards">
+      <div class="student-card">
+        <div class="student-avatar">SP</div>
+        <div class="student-info">
+          <div class="student-name">Shivendra Pratap Singh</div>
+          <div class="student-reg">RA2411003011599</div>
+        </div>
+      </div>
+      <div class="student-card">
+        <div class="student-avatar">MP</div>
+        <div class="student-info">
+          <div class="student-name">Malay Pal</div>
+          <div class="student-reg">RA2411003011601</div>
+        </div>
+      </div>
+    </div>
+    <div class="scroll-hint">scroll</div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-logo">21CSE255T</div>
+    <div class="nav-links">
+      <a href="#demo">Demo</a>
+      <a href="#units">Units</a>
+      <a href="#resources">Resources</a>
+    </div>
+  </nav>
+
+  <!-- DEMO SECTION -->
+  <section class="section fade-in-up" id="demo">
+    <div class="section-label">// interactive demo</div>
+    <div class="section-title">2D Clockwise <span>Rotation</span></div>
+
+    <div class="demo-layout">
+      <!-- CANVAS -->
+      <div class="canvas-wrap">
+        <div class="canvas-toolbar">
+          <div class="toolbar-dots">
+            <div class="dot dot-r"></div>
+            <div class="dot dot-y"></div>
+            <div class="dot dot-g"></div>
+          </div>
+          <div class="toolbar-label">rotation_demo.cg</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--accent2);" id="fpsLabel">60 fps</div>
+        </div>
+        <canvas id="rotCanvas" width="480" height="480"></canvas>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-line" style="background:#6378ff;"></div> Original</div>
+          <div class="leg-item"><div class="leg-line" style="background:#ff6b6b;"></div> Rotated</div>
+          <div class="leg-item"><div class="leg-line" style="background:#ffd166;box-shadow:0 0 6px #ffd166;"></div> Pivot</div>
+          <div class="leg-item"><div class="leg-line" style="background:var(--text3);border-style:dashed;"></div> Radius</div>
+        </div>
+      </div>
+
+      <!-- CONTROLS -->
+      <div class="ctrl-panel">
+
+        <div class="ctrl-block">
+          <div class="ctrl-lbl">angle (θ)</div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div>
+              <div class="big-angle" id="angleVal">45°</div>
+              <div style="font-size:0.72rem;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:2px;" id="radVal">≈ 0.785 rad</div>
+            </div>
+            <div class="progress-ring-wrap">
+              <svg class="progress-ring" width="64" height="64" viewBox="0 0 64 64">
+                <circle class="ring-track" cx="32" cy="32" r="27"/>
+                <circle class="ring-fill" id="ringFill" cx="32" cy="32" r="27"
+                        stroke="url(#ringGrad)"
+                        stroke-dasharray="169.6"
+                        stroke-dashoffset="127.2"/>
+                <defs>
+                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#6378ff"/>
+                    <stop offset="100%" stop-color="#00e5c3"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="angleSlider" min="0" max="360" value="45" step="1">
+          </div>
+        </div>
+
+        <div class="ctrl-block">
+          <div class="ctrl-lbl">shape</div>
+          <div class="chip-row" id="shapeRow">
+            <button class="chip active" data-shape="triangle">△ Triangle</button>
+            <button class="chip" data-shape="square">□ Square</button>
+            <button class="chip" data-shape="star">✦ Star</button>
+            <button class="chip" data-shape="arrow">➤ Arrow</button>
+          </div>
+        </div>
+
+        <div class="ctrl-block">
+          <div class="ctrl-lbl">pivot point</div>
+          <div class="chip-row" id="pivotRow">
+            <button class="chip active" data-pivot="origin">Origin (0,0)</button>
+            <button class="chip" data-pivot="center">Centroid</button>
+          </div>
+        </div>
+
+        <div class="ctrl-block">
+          <div class="ctrl-lbl">rotation matrix [CW]</div>
+          <div class="matrix-display">
+            <div class="matrix-row">
+              <span class="bracket">[</span>
+              <span class="matrix-val" id="m00">0.71</span>
+              <span class="matrix-val" id="m01">0.71</span>
+              <span class="bracket">]</span>
+            </div>
+            <div class="matrix-row">
+              <span class="bracket">[</span>
+              <span class="matrix-val neg" id="m10">-0.71</span>
+              <span class="matrix-val" id="m11">0.71</span>
+              <span class="bracket">]</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ctrl-block">
+          <div class="ctrl-lbl">transformation</div>
+          <div class="formula-wrap">
+            <span class="var-x">x'</span> = x·cos<span class="var-x">θ</span> + y·sin<span class="var-x">θ</span><br>
+            <span class="var-y">y'</span> = −x·sin<span class="var-y">θ</span> + y·cos<span class="var-y">θ</span>
+          </div>
+        </div>
+
+        <div class="ctrl-block">
+          <div class="ctrl-lbl">live coordinates (vertex 0)</div>
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-lbl">original</div>
+              <div class="stat-val c-blue" id="origCoord">(0, −70)</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-lbl">rotated</div>
+              <div class="stat-val c-red" id="rotCoord">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ctrl-block">
+          <div class="ctrl-lbl">animation speed</div>
+          <div class="speed-row">
+            <label>0.5×</label>
+            <input type="range" id="speedSlider" min="1" max="6" value="2" step="1">
+            <label>3×</label>
+          </div>
+        </div>
+
+        <div class="action-btns">
+          <button class="btn-primary" id="playBtn">▶ &nbsp;Play</button>
+          <button class="btn-secondary" id="resetBtn">↺</button>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- UNITS SECTION -->
+  <section class="section fade-in-up" id="units">
+    <div class="section-label">// syllabus</div>
+    <div class="section-title">Course <span>Units</span></div>
+    <div class="units-grid" id="unitsGrid"></div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- RESOURCES -->
+  <section class="section fade-in-up" id="resources">
+    <div class="section-label">// references</div>
+    <div class="section-title">Learning <span>Resources</span></div>
+    <div class="res-grid">
+      <div class="res-card">
+        <div class="res-num">01</div>
+        <div class="res-title">Hearn & Baker</div>
+        <div class="res-sub">Computer Graphics, Prentice Hall, 2nd Ed., 2007</div>
+      </div>
+      <div class="res-card">
+        <div class="res-num">02</div>
+        <div class="res-title">Marschner & Shirley</div>
+        <div class="res-sub">Fundamentals of Computer Graphics, 4th Ed., CRC Press, 2018</div>
+      </div>
+      <div class="res-card">
+        <div class="res-num">03</div>
+        <div class="res-title">Hughes et al.</div>
+        <div class="res-sub">Computer Graphics: Principles & Practice, 3rd Ed., Addison-Wesley</div>
+      </div>
+      <div class="res-card">
+        <div class="res-num">04</div>
+        <div class="res-title">Andleigh & Thakrar</div>
+        <div class="res-sub">Multimedia Systems and Design, Pearson Education, 2015</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    21CSE255T &nbsp;·&nbsp; Computer Graphics and Animation<br>
+    <span style="color:var(--accent);">Shivendra Pratap Singh</span> &nbsp;·&nbsp; RA2411003011599 &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:var(--accent2);">Malay Pal</span> &nbsp;·&nbsp; RA2411003011601
+  </div>
+
+</div><!-- /content -->
+
+<script>
+  /* ── BG PARTICLE CANVAS ── */
+  const bgC = document.getElementById('bgCanvas');
+  const bgCtx = bgC.getContext('2d');
+  let W, H, particles = [];
+  function resizeBg() {
+    W = bgC.width = window.innerWidth;
+    H = bgC.height = window.innerHeight;
+  }
+  resizeBg();
+  window.addEventListener('resize', resizeBg);
+
+  class Particle {
+    constructor() { this.reset(); }
+    reset() {
+      this.x = Math.random() * W;
+      this.y = Math.random() * H;
+      this.size = Math.random() * 1.5 + 0.3;
+      this.speedX = (Math.random() - 0.5) * 0.3;
+      this.speedY = (Math.random() - 0.5) * 0.3;
+      this.opacity = Math.random() * 0.5 + 0.1;
+      this.color = Math.random() > 0.5 ? '#6378ff' : '#00e5c3';
+    }
+    update() {
+      this.x += this.speedX; this.y += this.speedY;
+      if (this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
+    }
+    draw() {
+      bgCtx.beginPath();
+      bgCtx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+      bgCtx.fillStyle = this.color;
+      bgCtx.globalAlpha = this.opacity;
+      bgCtx.fill();
+      bgCtx.globalAlpha = 1;
+    }
+  }
+
+  for (let i = 0; i < 120; i++) particles.push(new Particle());
+
+  function animBg() {
+    bgCtx.clearRect(0,0,W,H);
+    // grid lines
+    bgCtx.strokeStyle = 'rgba(99,120,255,0.04)';
+    bgCtx.lineWidth = 1;
+    for (let x=0;x<W;x+=60){ bgCtx.beginPath();bgCtx.moveTo(x,0);bgCtx.lineTo(x,H);bgCtx.stroke(); }
+    for (let y=0;y<H;y+=60){ bgCtx.beginPath();bgCtx.moveTo(0,y);bgCtx.lineTo(W,y);bgCtx.stroke(); }
+    particles.forEach(p => { p.update(); p.draw(); });
+    // connections
+    for (let i=0;i<particles.length;i++) {
+      for (let j=i+1;j<particles.length;j++) {
+        const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<100){
+          bgCtx.beginPath();
+          bgCtx.moveTo(particles[i].x,particles[i].y);
+          bgCtx.lineTo(particles[j].x,particles[j].y);
+          bgCtx.strokeStyle=`rgba(99,120,255,${0.06*(1-dist/100)})`;
+          bgCtx.lineWidth=0.5;
+          bgCtx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animBg);
+  }
+  animBg();
+
+  /* ── SCROLL OBSERVER ── */
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-in-up').forEach(el => observer.observe(el));
+
+  /* ── UNITS DATA ── */
+  const units = [
+    { num:1, cls:'u1', icon:'🖥', title:'Introduction to Computer Graphics', hrs:'9 Hours',
+      topics:['Overview of CG Applications & Software','Output Primitives — Points and Lines','DDA & Bresenham Line-Drawing Algorithms','Scan-Line Polygon Fill Algorithm','Inside-Outside Tests (Even-Odd, Winding)'] },
+    { num:2, cls:'u2', icon:'🔄', title:'2D Transformations', hrs:'9 Hours',
+      topics:['Basic Transformations — Translation, Rotation, Scaling','2D Clockwise & Counter-Clockwise Rotation','Matrix Representation of 2D Transformations','Composite Transformations','2D Viewing Pipeline'] },
+    { num:3, cls:'u3', icon:'📐', title:'3D Transformations', hrs:'9 Hours',
+      topics:['Introduction to 3D Transformations','Translation, Rotation & Scaling in 3D','Matrix Representation of 3D Transformations','3D Viewing — Coordinate Systems'] },
+    { num:4, cls:'u4', icon:'👁', title:'Visible-Surface Detection Methods', hrs:'9 Hours',
+      topics:['Wireframe & Curved-Surface Methods','Basic Illumination Models & Light Sources','Surface-Rendering — Halftone & Dithering'] },
+    { num:5, cls:'u5', icon:'🎬', title:'Computer Animation & Color Models', hrs:'9 Hours',
+      topics:['Mathematics for CG — Coordinates & Vectors','Basis Vectors, Points & Metric Tensors','Principles of Animation & Key Frames','Motion Specifications & Deformations'] }
+  ];
+
+  const grid = document.getElementById('unitsGrid');
+  units.forEach(u => {
+    const card = document.createElement('div');
+    card.className = `unit-card ${u.cls} fade-in-up`;
+    card.innerHTML = `
+    <div class="unit-header" onclick="toggleUnit(${u.num})">
+      <div class="unit-icon">${u.icon}</div>
+      <div class="unit-text">
+        <div class="unit-num-label">UNIT ${u.num} &nbsp;·&nbsp; ${u.hrs}</div>
+        <div class="unit-name">${u.title}</div>
+        <div class="unit-hrs">${u.topics.length} topics</div>
+      </div>
+      <span class="unit-arrow" id="arr${u.num}">▾</span>
+    </div>
+    <div class="unit-body" id="body${u.num}">
+      <ul class="topic-list">${u.topics.map(t=>`<li>${t}</li>`).join('')}</ul>
+    </div>`;
+    grid.appendChild(card);
+    observer.observe(card);
+  });
+
+  function toggleUnit(num) {
+    const body = document.getElementById('body'+num);
+    const arr  = document.getElementById('arr'+num);
+    const open = body.classList.contains('open');
+    body.classList.toggle('open', !open);
+    arr.classList.toggle('open', !open);
+  }
+
+  /* ── ROTATION DEMO ── */
+  let currentShape='triangle', currentPivot='origin';
+  let animating=false, animId=null;
+  let lastTime=0, fpsFrames=0, fpsTime=0;
+  const slider    = document.getElementById('angleSlider');
+  const angleValEl= document.getElementById('angleVal');
+  const radValEl  = document.getElementById('radVal');
+  const ringFill  = document.getElementById('ringFill');
+  const speedSlider = document.getElementById('speedSlider');
+  const CIRC = 2 * Math.PI * 27;
+
+  document.querySelectorAll('.chip[data-shape]').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.chip[data-shape]').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active'); currentShape=b.dataset.shape; drawRotation();
+    });
+  });
+  document.querySelectorAll('.chip[data-pivot]').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.chip[data-pivot]').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active'); currentPivot=b.dataset.pivot; drawRotation();
+    });
+  });
+
+  function getShapePoints(shape) {
+    const s=85;
+    if(shape==='triangle') return [[0,-s],[s*.866,s*.5],[-s*.866,s*.5]];
+    if(shape==='square')   return [[-s,-s],[s,-s],[s,s],[-s,s]];
+    if(shape==='star'){
+      const pts=[];
+      for(let i=0;i<10;i++){
+        const r=i%2===0?s:s*.4;
+        const a=(Math.PI*2*i/10)-Math.PI/2;
+        pts.push([r*Math.cos(a),r*Math.sin(a)]);
+      }
+      return pts;
+    }
+    if(shape==='arrow') return [[0,-s],[s*.45,-s*.3],[s*.22,-s*.3],[s*.22,s*.5],[-s*.22,s*.5],[-s*.22,-s*.3],[-s*.45,-s*.3]];
+    return [[-s,-s],[s,-s],[s,s],[-s,s]];
+  }
+
+  function rotateCW(pts,deg,px,py){
+    const t=deg*Math.PI/180, c=Math.cos(t), s=Math.sin(t);
+    return pts.map(([x,y])=>{
+      const dx=x-px,dy=y-py;
+      return [px+dx*c+dy*s, py-dx*s+dy*c];
+    });
+  }
+  function centroid(pts){ const n=pts.length; return [pts.reduce((a,p)=>a+p[0],0)/n, pts.reduce((a,p)=>a+p[1],0)/n]; }
+
+  let trailPoints=[];
+
+  function drawShape(ctx, pts, color, alpha){
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0],pts[0][1]);
+    pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));
+    ctx.closePath();
+    ctx.globalAlpha=alpha*0.18;
+    ctx.fillStyle=color; ctx.fill();
+    ctx.globalAlpha=1;
+    ctx.strokeStyle=color; ctx.lineWidth=2.5;
+    ctx.shadowColor=color; ctx.shadowBlur=12;
+    ctx.stroke();
+    ctx.shadowBlur=0;
+    pts.forEach(([px,py])=>{
+      ctx.beginPath(); ctx.arc(px,py,4,0,Math.PI*2);
+      ctx.fillStyle=color; ctx.fill();
+    });
+  }
+
+  function drawRotation(){
+    const canvas=document.getElementById('rotCanvas');
+    const ctx=canvas.getContext('2d');
+    const CW=canvas.width, CH=canvas.height;
+    const cx=CW/2, cy=CH/2;
+    ctx.clearRect(0,0,CW,CH);
+
+    // bg
+    ctx.fillStyle='#060912'; ctx.fillRect(0,0,CW,CH);
+
+    // grid
+    for(let x=0;x<=CW;x+=40){
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,CH);
+      ctx.strokeStyle='rgba(99,120,255,0.07)'; ctx.lineWidth=1; ctx.stroke();
+    }
+    for(let y=0;y<=CH;y+=40){
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(CW,y);
+      ctx.strokeStyle='rgba(99,120,255,0.07)'; ctx.lineWidth=1; ctx.stroke();
+    }
+
+    // axes
+    ctx.strokeStyle='rgba(99,120,255,0.4)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(CW,cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx,0); ctx.lineTo(cx,CH); ctx.stroke();
+
+    // axis arrows
+    function arrow(x1,y1,x2,y2){
+      const a=Math.atan2(y2-y1,x2-x1);
+      ctx.beginPath(); ctx.moveTo(x2,y2);
+      ctx.lineTo(x2-8*Math.cos(a-0.4),y2-8*Math.sin(a-0.4));
+      ctx.lineTo(x2-8*Math.cos(a+0.4),y2-8*Math.sin(a+0.4));
+      ctx.closePath(); ctx.fillStyle='rgba(99,120,255,0.6)'; ctx.fill();
+    }
+    arrow(0,cy,CW-8,cy); arrow(cx,CH,cx,8);
+
+    // axis labels
+    ctx.font='bold 13px JetBrains Mono, monospace';
+    ctx.fillStyle='rgba(99,120,255,0.8)';
+    ctx.fillText('X', CW-22, cy-12);
+    ctx.fillText('Y', cx+10, 20);
+    ctx.fillText('O', cx+5, cy-6);
+
+    // tick marks
+    ctx.strokeStyle='rgba(99,120,255,0.2)'; ctx.lineWidth=1;
+    for(let x=cx+40;x<CW;x+=40){ ctx.beginPath();ctx.moveTo(x,cy-5);ctx.lineTo(x,cy+5);ctx.stroke(); }
+    for(let x=cx-40;x>0;x-=40){ ctx.beginPath();ctx.moveTo(x,cy-5);ctx.lineTo(x,cy+5);ctx.stroke(); }
+    for(let y=cy+40;y<CH;y+=40){ ctx.beginPath();ctx.moveTo(cx-5,y);ctx.lineTo(cx+5,y);ctx.stroke(); }
+    for(let y=cy-40;y>0;y-=40){ ctx.beginPath();ctx.moveTo(cx-5,y);ctx.lineTo(cx+5,y);ctx.stroke(); }
+
+    const origLocal=getShapePoints(currentShape);
+    const worldOrig=origLocal.map(([x,y])=>[cx+x,cy+y]);
+    const [pcx,pcy]=centroid(worldOrig);
+    const pivX=currentPivot==='origin'?cx:pcx;
+    const pivY=currentPivot==='origin'?cy:pcy;
+    const angle=parseFloat(slider.value);
+    const rotated=rotateCW(worldOrig,angle,pivX,pivY);
+
+    // trail
+    if(animating && trailPoints.length>0){
+      for(let i=0;i<trailPoints.length-1;i++){
+        const alpha=(i/trailPoints.length)*0.4;
+        ctx.beginPath();
+        ctx.arc(trailPoints[i][0],trailPoints[i][1],2,0,Math.PI*2);
+        ctx.fillStyle=`rgba(255,107,107,${alpha})`;
+        ctx.fill();
+      }
+    }
+
+    // angle arc
+    const t=angle*Math.PI/180;
+    const arcR=50;
+    ctx.beginPath();
+    ctx.arc(pivX,pivY,arcR,-Math.PI/2,-Math.PI/2+t,false);
+    const arcGrad=ctx.createLinearGradient(pivX-arcR,pivY,pivX+arcR,pivY);
+    arcGrad.addColorStop(0,'#6378ff88');
+    arcGrad.addColorStop(1,'#00e5c388');
+    ctx.strokeStyle=arcGrad; ctx.lineWidth=2.5; ctx.stroke();
+
+    // dashed radii
+    ctx.setLineDash([5,4]);
+    ctx.lineWidth=1.2;
+    ctx.strokeStyle='rgba(99,120,255,0.35)';
+    ctx.beginPath(); ctx.moveTo(pivX,pivY); ctx.lineTo(worldOrig[0][0],worldOrig[0][1]); ctx.stroke();
+    ctx.strokeStyle='rgba(255,107,107,0.35)';
+    ctx.beginPath(); ctx.moveTo(pivX,pivY); ctx.lineTo(rotated[0][0],rotated[0][1]); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // shapes
+    drawShape(ctx, worldOrig, '#6378ff', 0.9);
+    drawShape(ctx, rotated,   '#ff6b6b', 0.9);
+
+    // pivot
+    ctx.beginPath(); ctx.arc(pivX,pivY,7,0,Math.PI*2);
+    ctx.fillStyle='#ffd166';
+    ctx.shadowColor='#ffd166'; ctx.shadowBlur=15;
+    ctx.fill(); ctx.shadowBlur=0;
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+
+    // angle label
+    if(angle>3){
+      const midA=-Math.PI/2+t/2;
+      ctx.font='bold 12px JetBrains Mono, monospace';
+      ctx.fillStyle='#ffd166';
+      ctx.shadowColor='#ffd166'; ctx.shadowBlur=8;
+      ctx.fillText(angle+'°', pivX+(arcR+18)*Math.cos(midA)-12, pivY+(arcR+18)*Math.sin(midA)+5);
+      ctx.shadowBlur=0;
+    }
+
+    // update UI
+    const cosT=Math.cos(t), sinT=Math.sin(t);
+    const fmt=v=>v.toFixed(2);
+    document.getElementById('m00').textContent=fmt(cosT);
+    document.getElementById('m01').textContent=fmt(sinT);
+    document.getElementById('m10').textContent=fmt(-sinT);
+    document.getElementById('m11').textContent=fmt(cosT);
+    document.getElementById('m10').className='matrix-val'+(sinT>0?' neg':'');
+
+    ringFill.style.strokeDashoffset=''+(CIRC*(1-angle/360));
+
+    const [ox,oy]=origLocal[0];
+    document.getElementById('origCoord').textContent=`(${Math.round(ox)}, ${Math.round(oy)})`;
+    const [rx,ry]=[rotated[0][0]-cx, -(rotated[0][1]-cy)];
+    document.getElementById('rotCoord').textContent=`(${Math.round(rx)}, ${Math.round(ry)})`;
+
+    // trail add
+    if(animating) trailPoints.push([rotated[0][0],rotated[0][1]]);
+    if(trailPoints.length>60) trailPoints.shift();
+  }
+
+  slider.addEventListener('input',()=>{
+    const v=slider.value;
+    angleValEl.textContent=v+'°';
+    radValEl.textContent='≈ '+(v*Math.PI/180).toFixed(3)+' rad';
+    drawRotation();
+  });
+
+  const playBtn=document.getElementById('playBtn');
+  playBtn.addEventListener('click',function(){
+    if(animating){ cancelAnimationFrame(animId); animating=false; this.textContent='▶  Play'; trailPoints=[]; }
+    else { animating=true; this.textContent='⏸  Pause'; step(); }
+  });
+
+  document.getElementById('resetBtn').addEventListener('click',()=>{
+    if(animating){ cancelAnimationFrame(animId); animating=false; playBtn.textContent='▶  Play'; }
+    slider.value=0; angleValEl.textContent='0°'; radValEl.textContent='≈ 0.000 rad';
+    trailPoints=[]; drawRotation();
+  });
+
+  let lastFpsUpdate=0, fpsCount=0;
+  function step(ts=0){
+    if(!animating) return;
+    const speed=[0.5,1,1.5,2,2.5,3][parseInt(speedSlider.value)-1]||1;
+    let v=(parseFloat(slider.value)+speed)%361;
+    slider.value=v;
+    angleValEl.textContent=Math.round(v)+'°';
+    radValEl.textContent='≈ '+(v*Math.PI/180).toFixed(3)+' rad';
+    drawRotation();
+    fpsCount++;
+    if(ts-lastFpsUpdate>500){
+      document.getElementById('fpsLabel').textContent=Math.round(fpsCount*1000/(ts-lastFpsUpdate))+' fps';
+      fpsCount=0; lastFpsUpdate=ts;
+    }
+    animId=requestAnimationFrame(step);
+  }
+
+  drawRotation();
+</script>
+</body>
+</html>
